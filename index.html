@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Papa Board">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b2230">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TOqpa5Sl1u5c1LSyM3+cngL8/0ACfkMjhk1zIJDwd20='; worker-src blob:; child-src blob:; manifest-src 'self'; frame-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.sleeper.app https://*.sleeper.app https://sleeper.com https://*.sleeper.com https://site.api.espn.com https://sports.core.api.espn.com https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vtitKMOWkEameQK69vmHpN7xXy6k5S5jU9DVp8GUErk='; worker-src blob:; child-src blob:; manifest-src 'self'; frame-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.sleeper.app https://*.sleeper.app https://sleeper.com https://*.sleeper.com https://site.api.espn.com https://sports.core.api.espn.com https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Papa Rebirth Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -4753,7 +4753,7 @@ async function loadLeague(force){
 // when locking, how good the locked game was against his average that week, and how many games he gave up.
 // Bump when the grading itself changes, so stored grades are redone once.
 const LIVE_GRADE=true;   // the live-line grader (v19): on once its full regrade is published with it
-const GRADE_V= LIVE_GRADE? 27 : 18;   // 27 (11-30): each decision replayed with the lineup as it stood then (lineup history), not where the week ended   // 26 (11-30): the waiting correction (0.85 off open slots, from 18 slots) off until it has 100+   // 25 (11-30): no hindsight skips (a next game he sat drops out only if known at the decision; a call with nothing left is still priced) and the waiting side built as of the decision too   // 24 (11-30): each replayed decision carries the board's sit chances as of that moment (sit_hist.json), and his next game counts as sure only once it has tipped; the user: the rerun "should have the same info as a manager would have at the time of the decision"   // 23: 23: the full live board at each lock moment (its pricing: waiver move, opponent's best response, playing to win, 10,000 weeks on close calls), from what was known then (scores finished, locks made before, projections as of then, IR as IR), with every team's level at its logged projected total (league_hist.json, from 11-07); user-asked 11-19 (Buzelis replays 20.82 vs the 20.76 shown)   // 22: a lock is judged at the moment it was made where the Mac recorded it (else at the next tip), on the current planner (live players hold a slot for tonight only, slides only through starters not locked by then); user-asked regrade 11-18   // 21: same grading as 20; flushes the cached copies of a regrade that re-priced settled lines (11-18)   // 20: benched calls get a confidence too   // 19: each call priced by the live board's own lock line (replanLine), 3,000 weeks   // 18: confidence weighted by how much each simulated week changed   // 17: pc, the confidence of the board's side   // 15: rg, both sides of each call replayed on real scores, whole lineup   // 14: each call keeps what not locking really ended with (wr); 13: replayed medians anchored at the morning, moving through the day; 12: weeks 1-3's median from the season replay; 11: the median as the live board had it (medlog.json); 10: calls on games before he joined the team aren't graded (11-17)
+const GRADE_V= LIVE_GRADE? 28 : 18;   // 28 (11-30): a score left unlocked is a pass if he was in the lineup at his next tip, a benched call if not (by the lineup then, not the week's end)   // 27 (11-30): each decision replayed with the lineup as it stood then (lineup history), not where the week ended   // 26 (11-30): the waiting correction (0.85 off open slots, from 18 slots) off until it has 100+   // 25 (11-30): no hindsight skips (a next game he sat drops out only if known at the decision; a call with nothing left is still priced) and the waiting side built as of the decision too   // 24 (11-30): each replayed decision carries the board's sit chances as of that moment (sit_hist.json), and his next game counts as sure only once it has tipped; the user: the rerun "should have the same info as a manager would have at the time of the decision"   // 23: 23: the full live board at each lock moment (its pricing: waiver move, opponent's best response, playing to win, 10,000 weeks on close calls), from what was known then (scores finished, locks made before, projections as of then, IR as IR), with every team's level at its logged projected total (league_hist.json, from 11-07); user-asked 11-19 (Buzelis replays 20.82 vs the 20.76 shown)   // 22: a lock is judged at the moment it was made where the Mac recorded it (else at the next tip), on the current planner (live players hold a slot for tonight only, slides only through starters not locked by then); user-asked regrade 11-18   // 21: same grading as 20; flushes the cached copies of a regrade that re-priced settled lines (11-18)   // 20: benched calls get a confidence too   // 19: each call priced by the live board's own lock line (replanLine), 3,000 weeks   // 18: confidence weighted by how much each simulated week changed   // 17: pc, the confidence of the board's side   // 15: rg, both sides of each call replayed on real scores, whole lineup   // 14: each call keeps what not locking really ended with (wr); 13: replayed medians anchored at the morning, moving through the day; 12: weeks 1-3's median from the season replay; 11: the median as the live board had it (medlog.json); 10: calls on games before he joined the team aren't graded (11-17)
 // grade versions: 4: per-player sit chances; 5: unverified waits don't count (11-12); 6: passed up by benching (11-13)
 function mergePer(per, add){ for(const [rid,a] of Object.entries(add)){ const P=(per[rid] ||= {slots:0, early:0, ratios:[], left:[], log:[], dec:0, right:0, waitMiss:0, lockMiss:0, lost:0});
     for(const [k,v] of Object.entries(a)){ if(Array.isArray(v)) P[k]=(P[k]||[]).concat(v); else if(typeof v==="number") P[k]=(P[k]||0)+v;
@@ -4875,6 +4875,8 @@ function lineupWhole(rid, pid, tip){ const H=LINEUPS?.[rid]; if(!H||!H.length||H
   const {at,k}=lineupAtTip(H,tip); let out=null;
   for(let i=k+1;i<H.length;i++){ const [t,st]=H[i]; if(t<=end){ if(!st.includes(pid)) return null } else if(!st.includes(pid)){ out=t; break } }
   return at && at.includes(pid)? {si:at.indexOf(pid), out} : null }
+// The recorded lineup in effect at moment t (the last record seen by then); null when the history starts later.
+function lineupAtT(rid, t){ const H=LINEUPS?.[rid]; if(!H||!H.length||H[0][0]>t) return null; let at=null; for(const [u,st] of H){ if(u<=t) at=st; else break } return at }
 // In the lineup at that game's scheduled tip? null when the history doesn't reach back before it.
 function inAtTip(rid, pid, date){ const H=LINEUPS?.[rid]; if(rid==null||!H||!H.length) return null;
   const tip=(typeof tipAt==="function"&&tipAt(pid,date)) || Date.parse(date+"T19:00:00"); if(H[0][0]>tip) return null;
@@ -5089,9 +5091,14 @@ async function gradeWeek(w, rows, logs, SL, per){
   // locking"): a player who started a whole game (lineup history) but wasn't in the lineup when the week ended let that score go.
   // Graded like any pass, at the moment it stopped being lockable: taken out of the lineup, or his next game tipping. Players
   // dropped by then aren't on the roster to replay.
-  rows.forEach(r=>{ r.gone=[]; if(!LINEUPS?.[r.rid]?.length) return;
-    for(const pid of new Set(r.players||[])){ if(!pid||pid==="0"||r.starters.includes(pid)) continue; const g=logs[pid]||[];
-      for(let i=0;i<g.length-1;i++){ if(g[i].fp==null) continue; const lw=lineupWhole(r.rid,pid,tipOf(g[i])); if(!lw) continue;
+  // Which call a score left unlocked was goes by the lineup at his next tip (user, 11-30, with the rerun seating lineups as they stood):
+  // still in it, he played on (a pass, graded with the slots); out of it, he was benched and let it go (here), whoever ended the week
+  // starting. A final starter's locked game is his lock call, not this.
+  rows.forEach(r=>{ r.gone=[]; r.cand=[]; if(!LINEUPS?.[r.rid]?.length) return;
+    for(const pid of new Set((r.players||[]).concat(r.starters||[]))){ if(!pid||pid==="0") continue; const g=logs[pid]||[], fsl=r.slots.find(z=>z.pid===pid);
+      if(!fsl && g.length>1) r.cand.push({pid, si:-1, g, idx:g.length, nf:true});   // not a final starter: can still have played on from a score
+      for(let i=0;i<g.length-1;i++){ if(g[i].fp==null || (fsl && i===fsl.idx)) continue; const lw=lineupWhole(r.rid,pid,tipOf(g[i])); if(!lw) continue;
+        const atN=lineupAtT(r.rid, tipOf(g[i+1])); if(atN && atN.includes(pid)) continue;   // in the lineup at his next tip: a pass
         // judged at his next tip, like every pass (snapping to the minute he was benched made a new set of twelve boards per bench move:
         // the managers' list took 20+ minutes to grade, 11-16)
         const D=tipOf(g[i+1]); if(r.current && Math.min(D, lw.out??Infinity)>Date.now()) continue;
@@ -5169,18 +5176,21 @@ async function gradeWeek(w, rows, logs, SL, per){
     for(const r of rows){ let T=null, opp=null, others=null; const ctx=()=>{ if(!T){ const ts=teamsL(); T=ts.find(x=>x.r===r); opp=ts.find(x=>x.r.mid===r.mid && x.r.rid!==r.rid)||null; others=ts.filter(x=>x!==T) } return !!opp };
       const wt= isPlayoffWeek(w)? {perWin:1, perPt:0} : LG.wtFor? LG.wtFor(r.rid) : null;
       const P=(per[r.rid] ||= {slots:0, early:0, ratios:[], left:[], log:[], dec:0, right:0, waitMiss:0, lockMiss:0, lost:0});
-      for(const sl of r.slots){ const g=sl.g; if(sl.idx<0 || g.length<2) continue;
+      for(const sl of r.slots.concat(r.cand||[])){ const g=sl.g; if(sl.idx<0 || g.length<2) continue;
         const i=g.findIndex((x,k)=>k<g.length-1 && tipOf(g[k+1])===D); if(i<0 || i>sl.idx) continue;
+        // a score left unlocked is a pass only if he was still in the lineup at this tip; out of it, it's a benched call (r.gone)
+        if(i!==sl.idx || sl.nf){ const atD=lineupAtT(r.rid, D); if(atD? !atD.includes(sl.pid) : sl.nf) continue }
         if(!gradeGet(w+"|"+r.rid+"|"+sl.pid+"|"+i+"|L") && !gradeGet(w+"|"+r.rid+"|"+sl.pid+"|"+i+"|P")) await tick();   // a breath between calls priced by the full board (each takes seconds)
-        if(g[i].fp==null) continue;
-        if(!onRosterAt(r.rid, sl.pid, tipOf(g[i]))) continue;   // he wasn't on this team for that game: nothing to lock (11-17: Fears' 40.26, claimed the next morning)
-        const started=startedThatDay(r.rid, sl.pid, g[i].date); if(started===false) continue;   // he wasn't in the lineup for that game (lineup history)
+        const SK=(self.__gskip ||= {}), sk=k=>{ SK[k]=(SK[k]||0)+1; return true };   // why calls aren't graded (debugging, 11-30)
+        if(g[i].fp==null && sk("P:no score")) continue;
+        if(!onRosterAt(r.rid, sl.pid, tipOf(g[i])) && sk("P:not on roster")) continue;   // he wasn't on this team for that game: nothing to lock (11-17: Fears' 40.26, claimed the next morning)
+        const started=startedThatDay(r.rid, sl.pid, g[i].date); if(started===false && sk("P:not started")) continue;   // he wasn't in the lineup for that game (lineup history)
         // This week (user, 11-10: "neither section includes players they've actually locked... doesn't include players they've
         // passed"): a lock is final the moment it's made, so it's graded then; a pass only once his next game has tipped (a
         // player whose latest score is still lockable hasn't decided yet).
         const isOpen= r.current && r.open && r.open.has(sl.pid), nextTipped= tipOf(g[i+1])<=Date.now();
         const s=g[i].fp, locked= i===sl.idx && !isOpen, unproven= started===null && !locked;
-        if(r.current && !nextTipped && !locked) continue;                        // not decided yet
+        if(r.current && !nextTipped && !locked && sk("P:undecided")) continue;                        // not decided yet
         // a lock proves he started; a 'wait' needs the history
         // his remaining games as known at the decision: the next one drops out only if he sat it and that was known then (inactive lists
         // at its tip). A lock made the night before keeps it at the sit chance of the time (11-30: Embiid's Friday lock, Saturday a known
@@ -5190,7 +5200,7 @@ async function gradeWeek(w, rows, logs, SL, per){
         const futP=g.slice(i+1).filter((x,k)=>!(k===0 && x.dnp && tipOf(x)<=DD0));
         const gk=w+"|"+r.rid+"|"+sl.pid+"|"+i+"|"+(locked?"L":"P"), hit0=gradeGet(gk);
         if(hit0){ tallyGrade(P,hit0); (sl.steps ||= []).push(hit0); waitChkFor(r,sl,g,i,s,hit0); continue }
-        if(!ctx()) continue;
+        if(!ctx() && sk("P:no ctx")) continue;
         // A lock made this week whose next game hasn't tipped yet: graded from just after the locked game ended (when the call was
         // made), not from the board now, which already has tonight's results and everyone's later locks (user, 11-13: "2 wins is
         // nuts i haven't confirmed won anything yet": Bones and Powell read 2.00 wins locked)
@@ -5201,7 +5211,7 @@ async function gradeWeek(w, rows, logs, SL, per){
         const dsn=W.decSnap?.[w+"|"+r.rid+"|"+sl.pid+"|"+g[i].date], Lt= locked && dsn && dsn[3]>endOf(g[i]) && dsn[3]<D? dsn[3] : null, DD=Lt||D;
         if(Lt){ const tl=teamsAt(r.current? Math.min(now0,Lt) : Lt); T1=tl.find(x=>x.r===r); opp1=tl.find(x=>x.r===opp.r); others1=tl.filter(x=>x!==T1) }
         else if(r.current && locked && D>now0){ const e0=endOf(g[i])+60e3, snap=[...deadlines].filter(t=>t>=e0).sort((a,b)=>a-b)[0], tl=teamsAt(Math.min(now0, snap??now0)); T1=tl.find(x=>x.r===r); opp1=tl.find(x=>x.r===opp.r); others1=tl.filter(x=>x!==T1) }
-        const me=T1.A.find(z=>z.pid===sl.pid); if(!me) continue;
+        const me=T1.A.find(z=>z.pid===sl.pid); if(!me && sk("P:no me")) continue;
         const swap=x=>T1.A.map(z=> z.pid===sl.pid? x : z);
         const ev=(tot,shift=0)=>{ let h=0, md=0, m=0; const w=new Float64Array(N); for(let q=0;q<N;q++){ const mine=tot[q]+shift; m+=mine; if(mine>opp1.tot[q]){ h++; w[q]++ }
             if(median){ let up=0; const ds=medShift(); for(const x of others1) if(x.tot[q]+ds>mine) up++; if(up<=Math.floor(others.length/2)){ md++; w[q]++ } } }
@@ -5268,9 +5278,10 @@ async function gradeWeek(w, rows, logs, SL, per){
       for(const gs of r.gone){ if(gs.D!==D) continue; const g=gs.g, i=gs.i, s=g[i].fp;
         // (a benched score is priced even if he sat the rest: locking it would have kept it; 11-30, the rerun skipped these in hindsight)
         const gk=w+"|"+r.rid+"|"+gs.pid+"|"+i+"|B", hit0=gradeGet(gk); if(hit0){ tallyGrade(P,hit0); gs.steps.push(hit0); continue }
-        if(!ctx()) continue;
-        const me=T.A.find(z=>z.pid===gs.pid); if(!me) continue;
-        const occ=T.A.find(z=>z.starter && z.idx===gs.si); if(occ?.a.lockedOn) continue;
+        const SK=(self.__gskip ||= {}), sk=k=>{ SK[k]=(SK[k]||0)+1; return true };
+        if(!ctx() && sk("B:no ctx")) continue;
+        const me=T.A.find(z=>z.pid===gs.pid); if(!me && sk("B:no me")) continue;
+        const occ=T.A.find(z=>z.starter && z.idx===gs.si); if(occ?.a.lockedOn && sk("B:slot locked")) continue;
         const ev=(tot,shift=0)=>{ let h=0, md=0, m=0; const w=new Float64Array(N); for(let q=0;q<N;q++){ const mine=tot[q]+shift; m+=mine; if(mine>opp.tot[q]){ h++; w[q]++ }
             if(median){ let up=0; for(const x of others) if(x.tot[q]>mine) up++; if(up<=Math.floor(others.length/2)){ md++; w[q]++ } } }
           return {h:h/N, md:median? md/N : 0, m:m/N, w} };
