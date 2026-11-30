@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Papa Board">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b2230">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4moFvFlxqxV8EePEQcog5z5/8R02pw+DfwpkFn1tDbE='; worker-src blob:; child-src blob:; manifest-src 'self'; frame-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.sleeper.app https://*.sleeper.app https://sleeper.com https://*.sleeper.com https://site.api.espn.com https://sports.core.api.espn.com https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pCk1J+ISRiNJP4RxjruM6wcrkmlYkwQeihbBEouwC2k='; worker-src blob:; child-src blob:; manifest-src 'self'; frame-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.sleeper.app https://*.sleeper.app https://sleeper.com https://*.sleeper.com https://site.api.espn.com https://sports.core.api.espn.com https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Papa Rebirth Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3938,7 +3938,9 @@ function gridHTML(A, DA, QA, B, DB, QB, nameA, nameB, mineA, LA, LB){
     // after he was locked over the 26.35 the board showed); the regrade's line only where nothing was logged
     // The grade's line first, now that it's the live board's own lock line priced at the deadline (grade 19); the logged line only
     // where there's no grade yet (user, 11-17: "clingan still showing 26.4": that look had SwindlerZ inflated by the live-model bug)
-    if(a.lockedOn){ const dl=W.decSnap?.[W.week+"|"+x.rid+"|"+x.pid+"|"+a.lockedOn.date], gl=lockGrade(x.rid,x.pid)||lockGradeKept(W.week,x.rid,x.pid), shown= !gl && dl && dl[1]!=null? dl[1] : null;   // the grade's own line: what was knowable when the lock was made, priced by the current model (user, 11-18: "it's about the info they knew at the time of the lock... not what the model said"); the recorded line only until a grade exists
+    // the line the board computed when it made the call, whenever it was made under the model in use now: that's the model's own answer
+    // with the knowledge of the time (user, 11-30: "it should be the same"); the regrade's line only for older-model calls or none logged
+    if(a.lockedOn){ const dl=W.decSnap?.[W.week+"|"+x.rid+"|"+x.pid+"|"+a.lockedOn.date], gl=lockGrade(x.rid,x.pid)||lockGradeKept(W.week,x.rid,x.pid), sameM= dl && dl[1]!=null && dl[4]===SIM_V, shown= (sameM || !gl) && dl && dl[1]!=null? dl[1] : null;   // the grade's own line: what was knowable when the lock was made, priced by the current model (user, 11-18: "it's about the info they knew at the time of the lock... not what the model said"); the recorded line only until a grade exists
       s='Locked · '+dayLabel(a.lockedOn.date)+(shown!=null? ' · line '+shown.toFixed(1)+(a.lockedOn.fp>=shown? ' ✓' : ' ✗') : gl? ' · line '+gl.line.toFixed(1)+(gl.ok? ' ✓' : ' ✗') : ''); val=a.lockedOn.fp.toFixed(2); vc=' lk' }
     else { const bits=[], g=a.future[0], now= x.starter&&a.latest&&!a.latest.dnp;
       // his slot value belongs on the row of the slot the plan has him in: if that's another slot and nobody is planned here,
