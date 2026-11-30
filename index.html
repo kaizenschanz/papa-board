@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Papa Board">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b2230">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qLLVia5SPshuBIKply+LSTwH9zBms/Q5yKfRwnmf28w='; worker-src blob:; child-src blob:; manifest-src 'self'; frame-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.sleeper.app https://*.sleeper.app https://sleeper.com https://*.sleeper.com https://site.api.espn.com https://sports.core.api.espn.com https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0NFTf8RjadpyE3qjJY2fwrxZ0hh7KXoNhj3CidzSAKY='; worker-src blob:; child-src blob:; manifest-src 'self'; frame-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.sleeper.app https://*.sleeper.app https://sleeper.com https://*.sleeper.com https://site.api.espn.com https://sports.core.api.espn.com https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Papa Rebirth Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -4279,6 +4279,9 @@ function renderWeek(){
   // the Mac's sync reads this (?log=1&noassume=1): the league-wide odds in it take ~0.3 s, so a normal visit skips it
   if(isMe && (LOGX||NOASSUME)) W.tlJson=JSON.stringify({week:W.week, at:Date.now(), exact:!!(W.legLive && legFor(myRoster()?.roster_id)),
     legs: W.legLive? (W.legs||[]).map(pickLeg) : null, legsAt: W.legLive? W.legAt : null, past: W.legLive? (W.legsPast||null) : null,
+    // Sleeper's subs and player_map fields, for the Mac only (never published; user, 11-30: find when a player was put in, so a
+    // game he was put in for after its scheduled tip can count as nothing)
+    subsRaw: W.legLive? (W.legs||[]).map(l=>({rid:l.roster_id, subs:l.subs??null, pm:l.player_map??null})) : null,
     league: (()=>{ try{ return leagueOdds() }catch(e){ return null } })(),
     // every team's title and playoff odds from the League tab, logged each cycle for the weekly recap's movers (user, 11-17)
     title: LG.out? LG.out.teams.map(t=>[t.rid, +(t.ch||0).toFixed(4), +(t.po||0).toFixed(4)]) : null,
