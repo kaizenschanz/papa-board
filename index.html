@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Papa Board">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b2230">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-L5I2XP5MfYQSnGfIQSmSqkNn8S7cSFWK1YTMhe4r2Y4='; worker-src blob:; child-src blob:; manifest-src 'self'; frame-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.sleeper.app https://*.sleeper.app https://sleeper.com https://*.sleeper.com https://site.api.espn.com https://sports.core.api.espn.com https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DUftlqsUI/j8PZdzrns88egH3F5g6DI1PKIcEfB5mrg='; worker-src blob:; child-src blob:; manifest-src 'self'; frame-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.sleeper.app https://*.sleeper.app https://sleeper.com https://*.sleeper.com https://site.api.espn.com https://sports.core.api.espn.com https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Papa Rebirth Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1575,7 +1575,10 @@ function analyse(pid, counted, isStarter, sg, mine=true, unanimous=false){
     // in after his games, the slot counted 0, and that matched his Monday DNP, so the board "saw" a locked 0)
     const okG=g=> !g.dnp && g.fp>0;
     const hit=done.slice(0,-1).find(g=>okG(g) && Math.abs(g.fp-counted)<0.006);
-    if(hit && Math.abs(latest.fp-counted)>0.006){ lockedOn=hit; lockSrc="sleeper" }
+    // ...and only when a game he played comes after it: a later game he sat leaves the earlier score counting unlocked (12-07: Edey's
+    // 7.32 stood after his 11-29 DNP and read as a lock)
+    const lastP=[...done].reverse().find(okG);
+    if(hit && lastP && lastP!==hit && Math.abs(lastP.fp-counted)>0.006){ lockedOn=hit; lockSrc="sleeper" }
     // his game is on and Sleeper still counts a finished game: an unlocked starter would be counting the live game, so he's locked
     else if(live && counted>0 && (liveFp==null || Math.abs(liveFp-counted)>=0.5)){ const g=done.find(g=>okG(g) && Math.abs(g.fp-counted)<0.006); if(g){ lockedOn=g; lockSrc="sleeper" } }
   }
