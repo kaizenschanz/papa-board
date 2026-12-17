@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Papa Board">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b2230">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xJ62h9NBkTHu18SvfXeUvAJYcZD8AkSQFAMaExC20Ok='; worker-src blob:; child-src blob:; manifest-src 'self'; frame-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.sleeper.app https://*.sleeper.app https://sleeper.com https://*.sleeper.com https://site.api.espn.com https://sports.core.api.espn.com https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Gc4j7krh7neBLJ8cN05Fz8Dln5Sk2z1TATibsXqGXHI='; worker-src blob:; child-src blob:; manifest-src 'self'; frame-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.sleeper.app https://*.sleeper.app https://sleeper.com https://*.sleeper.com https://site.api.espn.com https://sports.core.api.espn.com https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Papa Rebirth Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3533,11 +3533,14 @@ function todoItems(A,P){
   // or info who to swap for")
   for(const it of out){ if((it.kind!=="move" && it.kind!=="look") || !it.pid || X(it.pid)?.starter || !(it.t>now) || it.t-now>2*3600e3) continue;
     const inc=it.pid, g=X(inc)?.a.future.find(f=>f.mu>0); if(!g) continue;
-    const ck="mv|"+(W.updated||0)+"|"+inc+"|"+it.t+"|"+swState(); W._swOdds ||= new Map(); let O=W._swOdds.get(ck);
-    if(!O){ O={keep:null, o:[]}; try{ O.keep=teamOddsOf(keepRows(A,inc,g.date));
+    // due within the hour: 10,000 weeks, like the keep-or-switch calls, so the top pick is the real top even when the shown numbers round
+    // the same (user, 12-16: "you have to break the tie... just know which one is truly the highest title odds raiser")
+    const NN= it.t-now<3600e3? DUE_N : SIM_N;
+    const ck="mv|"+(W.updated||0)+"|"+inc+"|"+it.t+"|"+NN+"|"+swState(); W._swOdds ||= new Map(); let O=W._swOdds.get(ck);
+    if(!O){ O={keep:null, o:[]}; try{ O.keep=teamOddsOf(keepRows(A,inc,g.date),NN);
         for(const x of A){ if(!x.starter || x.a.lockedOn) continue; let R=null; try{ R=benchRows(A,P,x.pid,inc) }catch(e){} if(!R) continue;
           const lv=x.a.live, cur= lv? (lv.cur||0) : (x.a.latest && !x.a.latest.dnp? x.a.latest.fp : null);
-          O.o.push({pid:x.pid, d:(teamOddsOf(R)-O.keep)*100, cur, live:!!lv}) } }catch(e){ O=null }
+          O.o.push({pid:x.pid, d:(teamOddsOf(R,NN)-O.keep)*100, cur, live:!!lv}) } }catch(e){ O=null }
       if(O){ if(W._swOdds.size>30) W._swOdds.clear(); W._swOdds.set(ck,O) } }
     if(!O || O.keep==null || O.o.length<2) continue;
     const pc=d=>{ const a2=Math.abs(d); return (d>=0.005? "+" : d<=-0.005? "−" : "")+(a2<0.005? "even" : a2.toFixed(2)+"%") };
@@ -3688,9 +3691,10 @@ async function openSwapReport(key){ const M=$("lrModal"), body=$("lrBody"); if(!
   $("lrTitle").textContent=nm(S.shown)+" in for "+S.opts.map(o=>last(o.out)).join(" / ")+"?";
   body.innerHTML='<div class="lrload"><span class="spin"></span>Working out each option…</div>'; await tick();
   const inc=X(S.inc), g=inc?.a.future.find(f=>f.date===S.opts[0].date2) || inc?.a.future[0], tp=tipAt(S.inc,g?.date||S.opts[0].date2);
-  let keep=null; try{ keep=teamOddsOf(keepRows(A,S.inc,S.opts[0].date2),SIM_N) }catch(e){}
+  const NN= S.t && S.t-Date.now()<3600e3? DUE_N : SIM_N;   // a decision within the hour: 10,000 weeks, as the To do line
+  let keep=null; try{ keep=teamOddsOf(keepRows(A,S.inc,S.opts[0].date2),NN) }catch(e){}
   const rows=[]; for(const o of S.opts){ await tick(); const xo=X(o.out)?.a, live=xo?.live && xo.live.date===o.date; let d=null;
-    if(keep!=null){ try{ const R=benchRows(A,P,o.out,S.inc); if(R){ const t2=teamOddsOf(R,SIM_N); if(t2!=null) d=(t2-keep)*100 } }catch(e){} }
+    if(keep!=null){ try{ const R=benchRows(A,P,o.out,S.inc); if(R){ const t2=teamOddsOf(R,NN); if(t2!=null) d=(t2-keep)*100 } }catch(e){} }
     rows.push({o, live, cur: live? (xo.live.cur||0) : null, clk: live? (W.clock?.[xo.info.team]?.[o.date]?.label||"") : "", d}) }
   const pc=d=> d==null? "–" : (d>=0?"+":"−")+(Math.abs(d)<0.01? Math.abs(d).toFixed(3) : Math.abs(d).toFixed(2))+"%";
   const anyLive=rows.some(r=>r.live), best=rows.filter(r=>r.d!=null).sort((p,q)=>q.d-p.d)[0];
@@ -3700,7 +3704,7 @@ async function openSwapReport(key){ const M=$("lrModal"), body=$("lrBody"); if(!
     '<div class="lrkv"><div><b>'+(g? "~"+g.mu.toFixed(1) : "–")+'</b><span>'+esc(last(S.inc))+' projected'+(tp? ', tips '+clock(tp) : '')+'</span></div><div><b>'+(v.title!=null? (v.title*100).toFixed(2)+"%" : "–")+'</b><span>title odds now</span></div></div></div>'+
     '<div class="lrs"><h3>Each option</h3><table class="lrt"><tr><td><b>Keep everyone</b></td><td>—</td></tr>'+
     rows.map(r=>'<tr><td><b>Bench '+esc(nm(r.o.out))+'</b><br><small>'+(r.live? 'now '+r.cur.toFixed(2)+(r.clk? ' ('+esc(r.clk)+')' : '') : 'not started')+(r.o.bar>0&&isFinite(r.o.bar)? ' · swap if under '+r.o.bar.toFixed(1) : '')+(r.o.how? '<br>'+esc(r.o.how) : '')+'</small></td><td>'+(r.live&&r.d!=null? pc(r.d)+' title' : r.d!=null? pc(r.d)+' title if made now' : '–')+'</td></tr>').join("")+'</table>'+
-    '<p class="note">Each option re-plans your whole week from the lineup it leaves (the benched player\'s score so far is gone) over '+SIM_N.toLocaleString()+' simulated weeks, against keeping everyone. The "swap if under" line is the score where benching him comes out even.</p></div>'+
+    '<p class="note">Each option re-plans your whole week from the lineup it leaves (the benched player\'s score so far is gone) over '+NN.toLocaleString()+' simulated weeks, against keeping everyone. The "swap if under" line is the score where benching him comes out even.</p></div>'+
     '<p class="note">Worked out just now on the live board, '+clock(Date.now())+'.</p>' }
 function renderTodo(items){
   const el=$("wkTodo");
