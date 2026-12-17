@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Papa Board">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b2230">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CNt3VkWG8fKo9Y1RqovOf8W8BSOA206f4E/W4y3kj4Q='; worker-src blob:; child-src blob:; manifest-src 'self'; frame-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.sleeper.app https://*.sleeper.app https://sleeper.com https://*.sleeper.com https://site.api.espn.com https://sports.core.api.espn.com https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xJ62h9NBkTHu18SvfXeUvAJYcZD8AkSQFAMaExC20Ok='; worker-src blob:; child-src blob:; manifest-src 'self'; frame-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.sleeper.app https://*.sleeper.app https://sleeper.com https://*.sleeper.com https://site.api.espn.com https://sports.core.api.espn.com https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Papa Rebirth Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3516,10 +3516,20 @@ function todoItems(A,P){
     if(path&&path.length){ let into=slot; const bits=[]; for(const r2 of path){ bits.push("move "+last(r2.pid)+" to "+P.SL[into]); into=r2.idx } it.title=bits.join(", ").replace(/^m/,"M")+", then start "+nm(it.pid)+" at "+P.SL[into]+(had? " ("+last(had)+" out)" : ""); continue }
     const m= had? arrangeIns([{pid:it.pid, out:had}]) : null;
     if(m) it.title=arrangeTxt([{pid:it.pid, out:had}],m); else out.splice(i,1) }
+  // a takeover playing tonight: he has to be in at his tip, in a slot he can play (12-10: Hartenstein took Robinson's slot with no line
+  // saying to start him)
+  for(const [hp,tk] of Object.entries(P.take||{})){ if(takeDone.has(hp) || X(hp)?.starter || !X(tk.pid)?.starter) continue;
+    const g=X(hp)?.a.future.find(f=>f.date===tk.date && f.mu>0), th= g? tipAt(hp,g.date) : null; if(!th || th<=now) continue;
+    // already said by a start at this tip (not another day's: 12-16, Luka's 6:30 takeover of Rollins was dropped because Friday's "Start Luka
+    // Dončić at UTIL for Donovan Clingan" has his name; user: "luka's not even in the to do tf")
+    if(out.some(it=>it.kind!=="check" && it.kind!=="lock" && it.t!=null && Math.abs(it.t-th)<15*60e3 && String(it.title||"").includes(nm(hp)) && /Start|in for/.test(it.title))) continue;
+    const ins=[{pid:hp, out:tk.pid}], m=arrangeIns(ins); if(!m) continue;
+    out.push({t:th, pid:hp, kind:"move", title:arrangeTxt(ins,m), note:"", sub:nm(hp)+" takes over "+last(tk.pid)+"'s spot from tonight on; "+last(tk.pid)+"'s game so far stops counting.",
+      rems:[{id:"take-"+hp+"-"+g.date, t:th, lead:15, title:"Start "+last(hp)+" for "+last(tk.pid)}]}) }
   // a start due soon, with anyone's game on or done by then: every eligible starter he could replace, by title odds against keeping
   // everyone (user, 12-10: "I don't wanna take Spencer out yet... what's an alternative" / "Include details for mid game swapping
   // anyone eligible"). Worked out once per data update.
-  // ...free looks too (12-16: "Start Ryan Rollins at UTIL" with both UTILs filled and no word on who comes out; user: "Why no details for Rollins
+  // ...free looks and takeovers too (12-16: "Start Ryan Rollins at UTIL" with both UTILs filled and no word on who comes out; user: "Why no details for Rollins
   // or info who to swap for")
   for(const it of out){ if((it.kind!=="move" && it.kind!=="look") || !it.pid || X(it.pid)?.starter || !(it.t>now) || it.t-now>2*3600e3) continue;
     const inc=it.pid, g=X(inc)?.a.future.find(f=>f.mu>0); if(!g) continue;
@@ -3533,17 +3543,10 @@ function todoItems(A,P){
     const pc=d=>{ const a2=Math.abs(d); return (d>=0.005? "+" : d<=-0.005? "−" : "")+(a2<0.005? "even" : a2.toFixed(2)+"%") };
     const R=O.o.slice().sort((a,b)=>b.d-a.d), cant=A.filter(x=>x.starter && !x.a.lockedOn && !O.o.some(o=>o.pid===x.pid)).map(x=>last(x.pid));
     const txt="Options at "+clock(it.t)+" (title odds vs not starting "+last(inc)+"): "+R.map(o=>"bench "+last(o.pid)+(o.cur!=null? " ("+o.cur.toFixed(2)+(o.live?" live":"")+")" : "")+" "+pc(o.d)).join(", ")+"."+(cant.length? " Can't replace "+cant.join(", ")+" (no legal lineup)." : "");
-    it.note=((it.note? it.note+" \u00b7 " : "")+"Best: bench "+last(R[0].pid)+" "+pc(R[0].d)+(R[0].d<0? " (better to skip)" : "")+". "+txt) }
-  // a takeover playing tonight: he has to be in at his tip, in a slot he can play (12-10: Hartenstein took Robinson's slot with no line
-  // saying to start him)
-  for(const [hp,tk] of Object.entries(P.take||{})){ if(takeDone.has(hp) || X(hp)?.starter || !X(tk.pid)?.starter) continue;
-    const g=X(hp)?.a.future.find(f=>f.date===tk.date && f.mu>0), th= g? tipAt(hp,g.date) : null; if(!th || th<=now) continue;
-    // already said by a start at this tip (not another day's: 12-16, Luka's 6:30 takeover of Rollins was dropped because Friday's "Start Luka
-    // Dončić at UTIL for Donovan Clingan" has his name; user: "luka's not even in the to do tf")
-    if(out.some(it=>it.kind!=="check" && it.kind!=="lock" && it.t!=null && Math.abs(it.t-th)<15*60e3 && String(it.title||"").includes(nm(hp)) && /Start|in for/.test(it.title))) continue;
-    const ins=[{pid:hp, out:tk.pid}], m=arrangeIns(ins); if(!m) continue;
-    out.push({t:th, pid:hp, kind:"move", title:arrangeTxt(ins,m), note:"", sub:nm(hp)+" takes over "+last(tk.pid)+"'s spot from tonight on; "+last(tk.pid)+"'s game so far stops counting.",
-      rems:[{id:"take-"+hp+"-"+g.date, t:th, lead:15, title:"Start "+last(hp)+" for "+last(tk.pid)}]}) }
+    it.note=((it.note? it.note+" \u00b7 " : "")+"Best: bench "+last(R[0].pid)+" "+pc(R[0].d)+(R[0].d<0? " (better to skip)" : "")+". "+txt);
+    // Details, like a keep-or-switch item (user, 12-16: "bruh where's the details and all that"): every legal option, worked out on click
+    { const swk="st|"+inc+"|"+it.t; it.sw=swk; (W._swItems ||= new Map()).set(swk, {inc, shown:inc, t:it.t, opts:R.map(o=>{ const xo=X(o.pid)?.a;
+        return {out:o.pid, slotPid:o.pid, date:(xo?.live?.date)||(xo?.latest?.date)||g.date, date2:g.date, bar:null, how:(()=>{ try{ return physBring(inc,o.pid) }catch(e){ return "" } })()} })}) } }
   return out.sort((a,b)=>(a.t??0)-(b.t??0));
 }
 // One column per day in a sideways strip (swipe for later days; the next one peeks in), "Now" items above it. The strip keeps
