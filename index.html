@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Papa Board">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b2230">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sP2nhhcH81gdArvMiQ0E7NROhafEoiHrjtBQ6hVR0Wc='; worker-src blob:; child-src blob:; manifest-src 'self'; frame-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.sleeper.app https://*.sleeper.app https://sleeper.com https://*.sleeper.com https://site.api.espn.com https://sports.core.api.espn.com https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tZFaIGUxlaMwASD7Nz4N/N+0f/m/YmqxLwVMmkRPbQo='; worker-src blob:; child-src blob:; manifest-src 'self'; frame-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.sleeper.app https://*.sleeper.app https://sleeper.com https://*.sleeper.com https://site.api.espn.com https://sports.core.api.espn.com https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Papa Rebirth Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3629,14 +3629,14 @@ function todoItems(A,P){
     // the title and the options have to agree, and a look that adds nothing isn't worth a line (12-23: "Start Tre Jones at UTIL (Isaiah
     // Hartenstein out)", best: "bench Rollins even"; the user started Jones and benched Luka for it). Level with the best: the plan's own pick
     // leads. Clearly beaten: the title names the best one instead.
-    if(it.kind==="look" && it.thenP!=null && X(it.thenP)?.starter && R[0].d<0.005){ dropLook.push(it); continue }   // only when the regular is in already: a bench regular (Luka at 7:00) still needs his line
+    if(it.kind==="look" && W.vs?.wt && it.thenP!=null && X(it.thenP)?.starter && R[0].d<0.005){ dropLook.push(it); continue }   // only when the regular is in already: a bench regular (Luka at 7:00) still needs his line
     // two coming in at one tip can't both replace the same man: anyone another start at this tip takes out goes to the back
     { const used=new Set(out.filter(o=>o!==it && o.outP!=null && (o.kind==="move"||o.kind==="look") && !X(o.pid)?.starter && o.t!=null && Math.abs(o.t-it.t)<15*60e3).map(o=>o.outP)); if(used.size) R.sort((a,b)=>(used.has(a.pid)?1:0)-(used.has(b.pid)?1:0) || b.d-a.d) }
     { const k=R.findIndex(o=>o.pid===it.outP); if(k>0 && R[0].d-R[k].d<0.005) R.unshift(R.splice(k,1)[0]);
       else if(k>0){ const ins=[{pid:inc,out:R[0].pid}], m=arrangeIns(ins); if(m){ const o0=it.outP; it.title=arrangeTxt(ins,m); it.outP=R[0].pid; if(it.kind==="look") it.note="Free look."; for(const q of it.rems||[]) if(q.t===it.t) q.title=it.title;
         for(const c of out) if(c.sw && c.kind==="check"){ const z=W._swItems?.get(c.sw); if(z && z.inc===o0 && z.opts.every(o=>o.out===inc)) gone.add(c) } } } }
     const cant=A.filter(x=>x.starter && !x.a.lockedOn && !O.o.some(o=>o.pid===x.pid)).map(x=>last(x.pid));
-    const txt="Options at "+clock(it.t)+" (title odds vs not starting "+last(inc)+"): "+R.map(o=>"bench "+last(o.pid)+(o.cur!=null? " ("+o.cur.toFixed(2)+(o.live?" live":"")+")" : "")+" "+pc(o.d)).join(", ")+"."+(cant.length? " Can't replace "+cant.join(", ")+" (no legal lineup)." : "");
+    const txt="Options at "+clock(it.t)+" ("+(W.vs?.wt? "title" : "win")+" odds vs not starting "+last(inc)+"): "+R.map(o=>"bench "+last(o.pid)+(o.cur!=null? " ("+o.cur.toFixed(2)+(o.live?" live":"")+")" : "")+" "+pc(o.d)).join(", ")+"."+(cant.length? " Can't replace "+cant.join(", ")+" (no legal lineup)." : "");
     it.note=((it.note? it.note+" \u00b7 " : "")+"Best: bench "+last(R[0].pid)+" "+pc(R[0].d)+(R[0].d<0? " (better to skip)" : "")+". "+txt);
     // Details, like a keep-or-switch item (user, 12-16: "bruh where's the details and all that"): every legal option, worked out on click
     { const swk="st|"+inc+"|"+it.t; it.sw=swk; (W._swItems ||= new Map()).set(swk, {inc, shown:inc, t:it.t, opts:R.map(o=>{ const xo=X(o.pid)?.a;
@@ -3649,7 +3649,8 @@ function todoItems(A,P){
     for(const c of out) if(c.kind==="check" && !c.sw && c.t!=null && c.t>it.t && c.t-it.t<4*3600e3 && String(c.title||"").startsWith("After "+nm(it.outP)+"'s game")) gone.add(c) }
   for(let i=out.length-1;i>=0;i--) if(gone.has(out[i])) out.splice(i,1);
   // the starts before a takeover can have been renamed above: who's in the spot by its tip, once more (12-23: Curry for Carter, with Siakam in for him at 6:00)
-  for(const it of out){ if(it.kind!=="move" || it.outP==null || it.t==null || X(it.pid)?.starter || !/ out\)$/.test(it.title||"")) continue; const c=inFor(it.outP,it.pid,it.t); if(c===it.outP) continue;
+  for(const it of out.slice().sort((a,b)=>(a.t??0)-(b.t??0)))   /* earliest first: each start builds on the ones before it */
+   { if((it.kind!=="move" && it.kind!=="look") || it.outP==null || it.t==null || X(it.pid)?.starter || !/ out\)$/.test(it.title||"")) continue; const c=inFor(it.outP,it.pid,it.t); if(c===it.outP) continue;
     const a=last(it.outP), b=last(c); it.title=it.title.replace("("+a+" out)","("+b+" out)").replace("("+nm(it.outP)+" out)","("+nm(c)+" out)"); for(const q of it.rems||[]) q.title=String(q.title).replace(" for "+a," for "+b).replace("("+a+" out)","("+b+" out)"); it.outP=c }
   // someone ruled out whose game has tipped was taken out already: his spot is empty, he isn't the one "out" (12-23: Draymond Green, 7:30)
   for(const it of out){ if(it.outP==null || !it.outDay || !(it.t>0) || !ruledOut(it.outP,it.outDay)) continue; const ot=tipAt(it.outP,it.outDay); if(ot && ot<it.t) it.title=it.title.replace("("+nm(it.outP)+" out)","(takes "+last(it.outP)+"'s empty spot)").replace("("+last(it.outP)+" out)","(takes "+last(it.outP)+"'s empty spot)") }
