@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Papa Board">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b2230">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1G6z9EwieFy6w9UlRjR6DbGJTE0kp1nvpt/jEvOGPJA='; worker-src blob:; child-src blob:; manifest-src 'self'; frame-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.sleeper.app https://*.sleeper.app https://sleeper.com https://*.sleeper.com https://site.api.espn.com https://sports.core.api.espn.com https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sP2nhhcH81gdArvMiQ0E7NROhafEoiHrjtBQ6hVR0Wc='; worker-src blob:; child-src blob:; manifest-src 'self'; frame-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.sleeper.app https://*.sleeper.app https://sleeper.com https://*.sleeper.com https://site.api.espn.com https://sports.core.api.espn.com https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Papa Rebirth Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2459,9 +2459,9 @@ function planWeek(A,opt={}){
     const fb=(h,q,o)=>{ const gs=hg(h); if(!gs.length || !elig(o.pos,SL[q.slot])) return null; const last=gs[gs.length-1], lt=tod(h.pid,last.date);
       const later=o.x.a.future.filter(g=>g.mu>0 && tod(o.pid,g.date)>lt+LOOK_GAP); if(!later.length) return null;
       return waitValueT(gs, waitValue(later), ovRho(h.pid,last,tipAt(o.pid,later[0].date))) - q.v };
-    const fbBest=(h,q,pk)=>{ let b=0; for(const c of C){ if(c===h||c.bo||pk.has(c.pid)||c.x.a.live) continue; const g=fb(h,q,c); if(g!=null&&g>b) b=g } return b };
+    const fbBest=(h,q,pk)=>{ let b=0; for(const c of C){ if(c===h||c.bo||pk.has(c.pid)||(c.x.starter&&c.x.a.live)) continue; const g=fb(h,q,c); if(g!=null&&g>b) b=g } return b };
     for(let tries=0;tries<2;tries++){ let bestAlt=null;
-      for(const o of C){ const qo=best.pick.get(o.pid); if(!qo||qo.k!=="hold"||o.x.starter||o.x.a.live||o.bo||o.pin!=null) continue;
+      for(const o of C){ const qo=best.pick.get(o.pid); if(!qo||qo.k!=="hold"||o.x.starter||o.bo||o.pin!=null) continue;
         const hs=[...best.pick].filter(([p,q])=>p!==o.pid&&q.k==="hold").map(([p,q])=>({h:C.find(c=>c.pid===p),q})).filter(z=>z.h);
         const pot=hs.filter(z=>{ const g=fb(z.h,z.q,o); return g!=null && g-fbBest(z.h,z.q,best.pick)>0.25 }); if(!pot.length) continue;
         o.bo=true; const alt=bestAssign(C.filter(c=>!c.bo),slots,SL); o.bo=false;
@@ -2547,7 +2547,7 @@ function planWeek(A,opt={}){
   // starting, to keep Tre Jones' and Buzelis' spots)
   { const left=C.filter(c=>c.liveIn && !best.pick.has(c.pid)).sort((a,b)=>b.x.a.live.mu-a.x.a.live.mu);
     for(const l of left){ const g0=l.x.a.live, t0=tipOrDay(l.pid,g0.date); let bz=null;
-      for(const [hp,q] of best.pick){ if(q.k!=="hold" || take[hp]) continue; const h=C.find(c=>c.pid===hp); if(!h || h.liveIn || h.x.a.live) continue;
+      for(const [hp,q] of best.pick){ if(q.k!=="hold" || take[hp]) continue; const h=C.find(c=>c.pid===hp); if(!h || h.liveIn) continue;   // a benched man mid-game can host: tonight's game isn't his slot's (Kevin Porter, 12-23)
         const f0=h.x.a.future.find(g=>g.mu>0 && tipOrDay(hp,g.date)>t0+LOOK_GAP); if(!f0 || !fitsVia(l.pos,q.slot,hp,g0.date)) continue;
         // the latest tip gives him the most time; his own slot breaks ties
         const sc=tipOrDay(hp,f0.date)+(q.slot===l.x.idx? 60e3 : 0); if(!bz||sc>bz.sc) bz={hp,q,sc} }
@@ -2568,7 +2568,7 @@ function planWeek(A,opt={}){
     // but tonight, ~10 points that came back whenever the lineup was shuffled again. A game tipping after the live one counts (the
     // slot can go to him once that game is over, or mid-game at his tip); an earlier one tonight just isn't this slot's.
     for(const h of lv){ if(usedH.has(h.pid)) continue; const g0=h.c.x.a.live, t0=tipOrDay(h.pid,g0.date);
-      for(const o of C){ if(best.pick.has(o.pid) || o.x.a.live) continue;
+      for(const o of C){ if(best.pick.has(o.pid) || o.liveIn || (o.x.starter && o.x.a.live)) continue;
         const fut=o.x.a.future.filter(g=>g.mu>0 && tipOrDay(o.pid,g.date)>t0+LOOK_GAP); if(!fut.length || !fitsVia(o.pos,h.q.slot,h.pid,fut[0].date)) continue;
         const v=emax(waitValue(fut), g0.mu, g0.sd||0);   // the same form as a live holder's own value
         if(v>h.q.v+0.25) opts.push({h, o, fut, v, gain:v-h.q.v}) } }
@@ -3593,6 +3593,7 @@ function todoItems(A,P){
     if(m) it.title=arrangeTxt([{pid:it.pid, out:had}],m); else if(look || (had && X(it.pid)?.starter)) it.title=(X(it.pid)?.starter? "Keep " : "Start ")+nm(it.pid)+(X(it.pid)?.starter? " in" : "")+" ("+nm(had)+" out)"; else out.splice(i,1) }
   // a takeover playing tonight: he has to be in at his tip, in a slot he can play (12-10: Hartenstein took Robinson's slot with no line
   // saying to start him)
+  const inFor=(p0,hp,th)=>{ let cur=p0; for(let k=0;k<4;k++){ const nx=out.filter(o=>(o.kind==="move"||o.kind==="look") && o.outP===cur && o.pid!==hp && !X(o.pid)?.starter && o.t!=null && o.t<th).sort((a,b)=>a.t-b.t)[0]; if(!nx) break; cur=nx.pid } return cur };
   for(const [hp,tk] of Object.entries(P.take||{})){ if(takeDone.has(hp) || X(hp)?.starter || !X(tk.pid)?.starter) continue;
     const g=X(hp)?.a.future.find(f=>f.date===tk.date && f.mu>0), th= g? tipAt(hp,g.date) : null; if(!th || th<=now) continue;
     // already said by a start at this tip (not another day's: 12-16, Luka's 6:30 takeover of Rollins was dropped because Friday's "Start Luka
@@ -3601,10 +3602,10 @@ function todoItems(A,P){
     const ins=[{pid:hp, out:tk.pid}], m=arrangeIns(ins); if(!m) continue;
     // someone may have come in for him before then ("McCain for Buzelis" at 5:00, Luka at 7:00): the one in the spot by then is who comes out,
     // and when a keep-or-switch call already covers that, it says it all
-    let cur=tk.pid; for(let k=0;k<4;k++){ const nx=out.filter(o=>(o.kind==="move"||o.kind==="look") && o.outP===cur && o.pid!==hp && !X(o.pid)?.starter && o.t!=null && o.t<th).sort((a,b)=>a.t-b.t)[0]; if(!nx) break; cur=nx.pid }
+    const cur=inFor(tk.pid,hp,th);
     if(out.some(o=>o.kind==="check" && o.sw && o.t!=null && Math.abs(o.t-th)<15*60e3 && (W._swItems?.get(o.sw)?.opts||[]).some(z=>W._swItems.get(o.sw).inc===hp && z.slotPid===hp))) continue;
     out.push({t:th, pid:hp, kind:"move", outP:cur, outDay:tk.date, title:arrangeTxt(ins,m).replace("("+last(tk.pid)+" out)","("+last(cur)+" out)"), note:"", sub:nm(hp)+" takes over "+last(tk.pid)+"'s spot from tonight on; "+last(tk.pid)+"'s game so far stops counting.",
-      rems:[{id:"take-"+hp+"-"+g.date, t:th, lead:15, title:"Start "+last(hp)+" for "+last(tk.pid)}]}) }
+      rems:[{id:"take-"+hp+"-"+g.date, t:th, lead:15, title:"Start "+last(hp)+" for "+last(cur)}]}) }
   // a start due soon, with anyone's game on or done by then: every eligible starter he could replace, by title odds against keeping
   // everyone (user, 12-10: "I don't wanna take Spencer out yet... what's an alternative" / "Include details for mid game swapping
   // anyone eligible"). Worked out once per data update.
@@ -3643,7 +3644,13 @@ function todoItems(A,P){
   // a dropped look takes the calls about him with it ("Hartenstein in for Jones?" when Jones never goes in)
   if(dropLook.length){ const D=new Set(dropLook.map(it=>it.pid)); for(const it of dropLook) gone.add(it);
     for(const c of out) if(c.sw && c.kind==="check"){ const z=W._swItems?.get(c.sw); if(z && z.opts.length && z.opts.every(o=>D.has(o.out) && !X(o.out)?.starter)) gone.add(c) } }
+  // a man a sure start takes out before his game ends has no after-game call (12-23: "After Jared McCain's game: lock it if..." with Luka in for him at 7:00)
+  for(const it of out){ if(it.kind!=="move" || it.outP==null || it.t==null || X(it.pid)?.starter || /^only if/.test(it.note||"")) continue;
+    for(const c of out) if(c.kind==="check" && !c.sw && c.t!=null && c.t>it.t && c.t-it.t<4*3600e3 && String(c.title||"").startsWith("After "+nm(it.outP)+"'s game")) gone.add(c) }
   for(let i=out.length-1;i>=0;i--) if(gone.has(out[i])) out.splice(i,1);
+  // the starts before a takeover can have been renamed above: who's in the spot by its tip, once more (12-23: Curry for Carter, with Siakam in for him at 6:00)
+  for(const it of out){ if(it.kind!=="move" || it.outP==null || it.t==null || X(it.pid)?.starter || !/ out\)$/.test(it.title||"")) continue; const c=inFor(it.outP,it.pid,it.t); if(c===it.outP) continue;
+    const a=last(it.outP), b=last(c); it.title=it.title.replace("("+a+" out)","("+b+" out)").replace("("+nm(it.outP)+" out)","("+nm(c)+" out)"); for(const q of it.rems||[]) q.title=String(q.title).replace(" for "+a," for "+b).replace("("+a+" out)","("+b+" out)"); it.outP=c }
   // someone ruled out whose game has tipped was taken out already: his spot is empty, he isn't the one "out" (12-23: Draymond Green, 7:30)
   for(const it of out){ if(it.outP==null || !it.outDay || !(it.t>0) || !ruledOut(it.outP,it.outDay)) continue; const ot=tipAt(it.outP,it.outDay); if(ot && ot<it.t) it.title=it.title.replace("("+nm(it.outP)+" out)","(takes "+last(it.outP)+"'s empty spot)").replace("("+last(it.outP)+" out)","(takes "+last(it.outP)+"'s empty spot)") }
   return out.sort((a,b)=>(a.t??0)-(b.t??0));
