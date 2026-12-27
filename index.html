@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Papa Board">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b2230">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SJx1vtzHfFk1CogMdPFS3P1J+vMBG/i6kU62J3pJS2k='; worker-src blob:; child-src blob:; manifest-src 'self'; frame-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.sleeper.app https://*.sleeper.app https://sleeper.com https://*.sleeper.com https://site.api.espn.com https://sports.core.api.espn.com https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eQQCn/dW3JMDn7poPtHIRUX95PW37k0evBYX4iqnaHA='; worker-src blob:; child-src blob:; manifest-src 'self'; frame-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.sleeper.app https://*.sleeper.app https://sleeper.com https://*.sleeper.com https://site.api.espn.com https://sports.core.api.espn.com https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Papa Rebirth Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -6253,10 +6253,12 @@ function pageBoot(){
   // have to login every device or on other people's").
   // want: a second league's records too ("league id" or "league id:week"; league_build.py's boards, user, 12-27), in .others by the same key.
   window.__legsFeed=async(want=[])=>{ const o=await legsOf(null), ok=want.filter(x=>/^\d+(:\d+)?$/.test(x)); if(ok.length){ o.others={}; for(const x of ok){ const [l,w]=x.split(":"); o.others[x]=await legsOf(l,+w||null) } } return o };
+  // its own timeout: smartSig lives inside APP and isn't reachable here, so from 11-23 every one of these reads failed (found 12-27)
+  const sig=ms=> typeof AbortSignal!=="undefined" && AbortSignal.timeout? AbortSignal.timeout(ms) : undefined;
   const legsOf=async(lid0,wk0)=>{ try{ const g=k=>{ try{ return JSON.parse(ls.getItem(NS+k)) }catch(e){ return null } }, tok=String(g("slpToken")||"").replace(/^\s*bearer\s+/i,""), lid=lid0||g("league");
       if(!tok||!lid) return {err:"no login or league saved"};
       const st=await fetch("https://api.sleeper.app/v1/state/nba?_="+Date.now(),{cache:"no-store"}).then(r=>r.json()), week=wk0||+(st.display_week||st.week);
-      const r=await fetch("https://sleeper.com/graphql",{method:"POST", signal:smartSig(20000), headers:{"content-type":"application/json","authorization":tok,"x-sleeper-graphql-op":"matchup_legs"},
+      const r=await fetch("https://sleeper.com/graphql",{method:"POST", signal:sig(20000), headers:{"content-type":"application/json","authorization":tok,"x-sleeper-graphql-op":"matchup_legs"},
         body:JSON.stringify({operationName:"matchup_legs",variables:{},query:'query matchup_legs { matchup_legs(league_id: "'+lid+'", round: '+week+') { roster_id matchup_id starters starters_games players points } }'})});
       const d=await r.json(); if(d.errors&&d.errors.length) return {err:String(d.errors[0].message||"error").slice(0,120), status:r.status};
       return {week, at:Date.now(), legs:(d.data?.matchup_legs||[]).map(l=>({roster_id:l.roster_id, matchup_id:l.matchup_id, starters:l.starters||[], starters_games:l.starters_games||{}, players:l.players||[], points:+l.points||0}))} }catch(e){ return {err:String(e&&e.message||e).slice(0,120)} } };
