@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Dwade Board">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b2230">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vXExFZXsFUY1VtdVnvkMsD7UoxXiPeY6eujULCdNuzE='; worker-src blob:; child-src blob:; manifest-src 'self'; frame-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.sleeper.app https://*.sleeper.app https://sleeper.com https://*.sleeper.com https://site.api.espn.com https://sports.core.api.espn.com https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wewLRFQlQMLUK1R6t7Q1Rqq9u7Bcnl7vwWep90/HDbI='; worker-src blob:; child-src blob:; manifest-src 'self'; frame-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.sleeper.app https://*.sleeper.app https://sleeper.com https://*.sleeper.com https://site.api.espn.com https://sports.core.api.espn.com https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>DwadeIsBetterThanKobe Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -587,7 +587,7 @@ const DOMH = {
 };
 // Which league this copy of the page is for (league_build.py fills it in for a second league's page: its own saved settings, league and
 // default account; user, 12-27). Empty on the main board.
-const CFG = {"ns": "prb-dwade:", "user": "iminyourmind", "lid": "1414474136259973120", "name": "DwadeIsBetterThanKobe Board", "short": "Dwade Board"};
+const CFG = {"ns": "prb-dwade:", "user": "iminyourmind", "lid": "1414474136259973120", "name": "DwadeIsBetterThanKobe Board", "short": "Dwade Board", "live": "legs-dwade.json"};
 const NS = CFG.ns || "prb:";
 function APP(ENV){
 const {document, window, localStorage, location, requestAnimationFrame, cancelAnimationFrame, fetch, IN_WORKER}=ENV;
@@ -1274,8 +1274,8 @@ async function loadLegs(lid,week){
   // fresher still: the Mac's minute-by-minute copy on the repo's live branch, through GitHub's API (no Pages build in between; user, 11-17:
   // "I don't wanna have to login every device"). 60 reads an hour per network, so only when the Pages copy is over a minute old, and a
   // device that hits the limit goes back to the Pages copy for half an hour.
-  if(!CFG.lid && legs && snap && !snap.final && Date.now()-snap.at>60e3 && !(store.get("liveNo",0)>Date.now())){
-    try{ const r=await fetch("https://api.github.com/repos/kaizenschanz/papa-board/contents/legs.json?ref=live&_="+Math.floor(Date.now()/30e3),{cache:"no-store", headers:{Accept:"application/vnd.github.raw+json"}, signal:smartSig(8000)});
+  if((!CFG.lid||CFG.live) && legs && snap && !snap.final && Date.now()-snap.at>60e3 && !(store.get("liveNo",0)>Date.now())){
+    try{ const r=await fetch("https://api.github.com/repos/kaizenschanz/papa-board/contents/"+(CFG.live||"legs.json")+"?ref=live&_="+Math.floor(Date.now()/30e3),{cache:"no-store", headers:{Accept:"application/vnd.github.raw+json"}, signal:smartSig(8000)});
       if(r.status===403||r.status===429) store.set("liveNo",Date.now()+30*60e3);
       else if(r.ok){ const d=await r.json(); if(+d.week===+week && Array.isArray(d.legs) && d.legs.length && +d.at>snap.at){ legs=d.legs; snap={at:+d.at, live:true} } } }catch(e){} }
   W.legs=legs; W.legLive=false; W.legSnap=snap; W.legsPastSnap=past;
@@ -6251,14 +6251,16 @@ function pageBoot(){
   // This week's lock records, read with the login saved in this browser (the Mac's sync, once a minute during games: through ?legsfeed=1,
   // or called on the page its full read already has open). Only the lock fields come back, never the login (user, 11-17: "I don't wanna
   // have to login every device or on other people's").
-  window.__legsFeed=async()=>{ try{ const g=k=>{ try{ return JSON.parse(ls.getItem(NS+k)) }catch(e){ return null } }, tok=String(g("slpToken")||"").replace(/^\s*bearer\s+/i,""), lid=g("league");
+  // want: a second league's records too ("league id" or "league id:week"; league_build.py's boards, user, 12-27), in .others by the same key.
+  window.__legsFeed=async(want=[])=>{ const o=await legsOf(null), ok=want.filter(x=>/^\d+(:\d+)?$/.test(x)); if(ok.length){ o.others={}; for(const x of ok){ const [l,w]=x.split(":"); o.others[x]=await legsOf(l,+w||null) } } return o };
+  const legsOf=async(lid0,wk0)=>{ try{ const g=k=>{ try{ return JSON.parse(ls.getItem(NS+k)) }catch(e){ return null } }, tok=String(g("slpToken")||"").replace(/^\s*bearer\s+/i,""), lid=lid0||g("league");
       if(!tok||!lid) return {err:"no login or league saved"};
-      const st=await fetch("https://api.sleeper.app/v1/state/nba?_="+Date.now(),{cache:"no-store"}).then(r=>r.json()), week=+(st.display_week||st.week);
+      const st=await fetch("https://api.sleeper.app/v1/state/nba?_="+Date.now(),{cache:"no-store"}).then(r=>r.json()), week=wk0||+(st.display_week||st.week);
       const r=await fetch("https://sleeper.com/graphql",{method:"POST", signal:smartSig(20000), headers:{"content-type":"application/json","authorization":tok,"x-sleeper-graphql-op":"matchup_legs"},
         body:JSON.stringify({operationName:"matchup_legs",variables:{},query:'query matchup_legs { matchup_legs(league_id: "'+lid+'", round: '+week+') { roster_id matchup_id starters starters_games players points } }'})});
       const d=await r.json(); if(d.errors&&d.errors.length) return {err:String(d.errors[0].message||"error").slice(0,120), status:r.status};
       return {week, at:Date.now(), legs:(d.data?.matchup_legs||[]).map(l=>({roster_id:l.roster_id, matchup_id:l.matchup_id, starters:l.starters||[], starters_games:l.starters_games||{}, players:l.players||[], points:+l.points||0}))} }catch(e){ return {err:String(e&&e.message||e).slice(0,120)} } };
-  if(qs.get("legsfeed")==="1"){ window.__legsFeed().then(o=>{ const out=document.createElement("script"); out.type="application/json"; out.id="legsFeed"; out.textContent=JSON.stringify(o); document.body.appendChild(out) }); return }
+  if(qs.get("legsfeed")==="1"){ window.__legsFeed((qs.get("lg")||"").split(",").filter(Boolean)).then(o=>{ const out=document.createElement("script"); out.type="application/json"; out.id="legsFeed"; out.textContent=JSON.stringify(o); document.body.appendChild(out) }); return }
   const classic=()=>APP({document, window, localStorage:ls, location, IN_WORKER:false, fetch:window.fetch.bind(window),
     requestAnimationFrame:window.requestAnimationFrame.bind(window), cancelAnimationFrame:window.cancelAnimationFrame.bind(window),
     onReady:a=>{ window.__board=q=>Promise.resolve({mode:"page", ...(q==="plan"? a.plan() : q==="prof"? a.prof() : /^team:/.test(q||"")? a.team(+q.slice(5)) : a.status())}) }});
