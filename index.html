@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Papa Board">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b2230">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-amgnThVDiu9o+phd1w9sQsFLM19kwq+uYfA0+OI4vFo='; worker-src blob:; child-src blob:; manifest-src 'self'; frame-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.sleeper.app https://*.sleeper.app https://sleeper.com https://*.sleeper.com https://site.api.espn.com https://sports.core.api.espn.com https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RPOscn7AH6uDjuKSoiFS0ZSpF9Nx7JMtcd2TKtFmKaA='; worker-src blob:; child-src blob:; manifest-src 'self'; frame-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.sleeper.app https://*.sleeper.app https://sleeper.com https://*.sleeper.com https://site.api.espn.com https://sports.core.api.espn.com https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Papa Rebirth Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1215,7 +1215,7 @@ async function renderLeaguePast(w){ const el=$("lgWeek"); if(!el) return; const 
   el.innerHTML=d.legs.filter(l=>{ if(seen.has(l.matchup_id)) return false; seen.add(l.matchup_id); return true }).map(A=>{ const B=d.legs.find(l=>l.matchup_id===A.matchup_id&&l.roster_id!==A.roster_id), ta=d.tot(A), tb=d.tot(B);
     const side=(L,t,win,r)=>'<div class="side'+(r?' r':'')+'"><span class="tn'+(L&&L.roster_id===myRid?' me':'')+'">'+esc(L? rosterName(L.roster_id) : '')+'</span><span class="sc">'+(win?'<b>':'')+t.toFixed(2)+(win?'</b> · W':'')+md(t)+'</span></div>';
     return '<details class="lgm"><summary><div class="mu">'+side(A,ta,ta>tb,false)+'<span class="vs">final</span>'+side(B,tb,tb>ta,true)+'</div></summary><div class="lgg">'+pastGrid(d,A,B)+'</div></details>' }).join("")
-    +(d.med!=null? '<div class="plan-note">League median: <b>'+d.med.toFixed(2)+'</b></div>' : '') }
+    +(d.med!=null && S.league.settings?.league_average_match? '<div class="plan-note">League median: <b>'+d.med.toFixed(2)+'</b></div>' : '') }
 
 function tokPayloadOk(tok){
   const parts=tok.split("."); if(parts.length!==3) return false;
@@ -4442,7 +4442,7 @@ function renderInfo(){
   if(MODEL&&MODEL.test){ const r=MODEL.test.recent||{}, m=r.model, b=r.board;
     bits.push('Learning model, refit '+dayLabel(MODEL.asof)+' on '+(MODEL.test.n||0).toLocaleString()+' games: <b>'+(MODEL.use?'in use':'on standby')+'</b>.'+(m&&b?' On the last 7 days (never used to tune it) it missed by '+m.mae.toFixed(2)+' a game vs '+b.mae.toFixed(2)+' for the blend.':'')) }
   const v=W.vs, me_=weekMedian(), mv= me_ ?? v?.medProj;
-  if(v&&mv!=null){ const pm=pastMedians(); bits.push('League median: about <b>'+mv.toFixed(1)+'</b> expected this week'+(pm.length?' (past weeks '+pm.map(x=>x.med.toFixed(1)).join(', ')+')':'')+'.') }
+  if(v&&mv!=null&&v.median){ const pm=pastMedians(); bits.push('League median: about <b>'+mv.toFixed(1)+'</b> expected this week'+(pm.length?' (past weeks '+pm.map(x=>x.med.toFixed(1)).join(', ')+')':'')+'.') }
   $("wkInfo").innerHTML=bits.map(b=>'<p>'+b+'</p>').join("");
 }
 
